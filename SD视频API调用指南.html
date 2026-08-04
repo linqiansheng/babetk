@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<!-- SD 视频 API 调用指南：Seedance 创建任务、查询状态、获取内容接口说明 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SD 视频 API 调用指南</title>
+<style>
+  :root{--bg:#efece6;--card:#ffffff;--ink:#1f2329;--muted:#6b7280;--line:#e7e3da;--accent:#2563eb;--orange:#f0883e;--green:#16a34a;--term:#0b0b0c;--soft:#faf8f3;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:980px;margin:0 auto;padding:44px 22px 90px}
+  .back{display:inline-block;color:var(--muted);text-decoration:none;font-size:14px;margin-bottom:24px}
+  .back:hover{color:var(--accent)}
+  h1{font-size:32px;font-weight:800;letter-spacing:-.6px}
+  h2{font-size:18px;margin:2px 0 12px}
+  .sub{color:var(--muted);font-size:15px;margin:10px 0 30px}
+  .hero{background:linear-gradient(135deg,#fff 0%,#faf8f3 55%,#f1eadb 100%);border:1px solid var(--line);border-radius:22px;padding:30px 32px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .pillrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .pill{display:inline-flex;align-items:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;color:#4b5563}
+  .pill.post{color:#9a3412;background:#fff7ed;border-color:#fed7aa}.pill.get{color:#166534;background:#f0fdf4;border-color:#bbf7d0}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .step b{display:block;font-size:14px;margin-bottom:6px}.step code{word-break:break-all}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 28px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .card-h{font-size:17px;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:9px}
+  .dotmark{width:9px;height:9px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px #fff1e6}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0 0}
+  th,td{border:1px solid var(--line);padding:10px 13px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:700;white-space:nowrap}
+  code.f{background:#f1efe9;border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-family:"SF Mono",Consolas,Menlo,monospace;font-size:12.5px}
+  ul,ol{margin:6px 0 0 20px;color:var(--muted);font-size:14px}
+  li{margin:6px 0}
+  .term{background:var(--term);border-radius:11px;overflow:hidden;margin-top:12px}
+  .term-bar{display:flex;align-items:center;height:34px;padding:0 13px;background:#161618}
+  .term-title{font-size:12px;color:#b9b9bd;margin-left:8px;font-weight:700}
+  .dot{width:11px;height:11px;border-radius:50%;margin-right:7px}.d1{background:#ff5f56}.d2{background:#ffbd2e}.d3{background:#27c93f}
+  .copy{margin-left:auto;background:transparent;border:1px solid #3a3a3d;color:#b9b9bd;font-size:12px;padding:3px 10px;border-radius:5px;cursor:pointer}
+  .copy:hover{color:#fff;border-color:#6a6a6d}
+  pre{padding:15px 18px;overflow-x:auto;font-family:"SF Mono",Consolas,Menlo,monospace;font-size:13px;line-height:1.65;color:#e6e6e6}
+  .note{background:#f6f1e7;border:1px solid #e6dcc6;border-radius:12px;padding:13px 17px;font-size:14px;color:#6f603d;margin-top:14px}
+  .toc{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}.toc a{color:var(--ink);text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700}.toc a:hover{border-color:#d8d2c4;background:#faf8f3;color:var(--accent)}
+  @media(max-width:780px){.wrap{padding:34px 16px 64px}h1{font-size:26px}.grid{grid-template-columns:1fr}.card,.hero{padding:22px 18px}table{font-size:13px}th,td{padding:9px 10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./index.html">&larr; 返回首页</a>
+
+  <section class="hero">
+    <h1>SD 视频 API 调用指南</h1>
+    <p class="sub">Seedance 视频任务完整调用流程：创建任务、轮询状态、下载或播放任务内容。所有接口统一使用 <code class="f">https://niuflu.com/v1</code>。</p>
+    <div class="pillrow">
+      <span class="pill post">POST /videos</span>
+      <span class="pill get">GET /videos/{task_id}</span>
+      <span class="pill get">GET /videos/{task_id}/content</span>
+      <span class="pill">Bearer API Key</span>
+      <span class="pill">720p</span>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="页面导航">
+    <a href="#create">创建任务</a>
+    <a href="#status">查询状态</a>
+    <a href="#content">获取内容</a>
+    <a href="#workflow">推荐流程</a>
+  </nav>
+
+  <div class="grid">
+    <div class="step"><b>1. 创建视频任务</b><code class="f">POST /videos</code><p class="sub" style="margin:8px 0 0">提交提示词和参考图片，返回公开任务 ID。</p></div>
+    <div class="step"><b>2. 查询任务状态</b><code class="f">GET /videos/{task_id}</code><p class="sub" style="margin:8px 0 0">轮询 queued、in_progress、completed 或 failed。</p></div>
+    <div class="step"><b>3. 获取视频内容</b><code class="f">GET /videos/{task_id}/content</code><p class="sub" style="margin:8px 0 0">任务完成后下载 MP4，支持 Range 分段。</p></div>
+  </div>
+
+  <section class="card" id="create">
+    <div class="card-h"><span class="dotmark"></span>创建 Seedance 任务</div>
+    <table><tbody>
+      <tr><th>方法</th><td><code class="f">POST</code></td></tr>
+      <tr><th>完整地址</th><td><code class="f">https://niuflu.com/v1/videos</code></td></tr>
+      <tr><th>鉴权</th><td><code class="f">Authorization: Bearer YOUR_API_KEY</code></td></tr>
+      <tr><th>模型 ID</th><td><code class="f">lec-ac-seedance-900-720p</code></td></tr>
+      <tr><th>规格</th><td>支持 <code class="f">4-15s</code>，分辨率支持 <code class="f">480p</code> / <code class="f">720p</code>，参考图片必填；具体能力详情参考模型广场。</td></tr>
+    </tbody></table>
+
+    <h2>请求参数</h2>
+    <table>
+      <thead><tr><th>参数</th><th>类型</th><th>默认值 / 范围</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><code class="f">model</code></td><td><code class="f">string</code></td><td><code class="f">lec-ac-seedance-900-720p</code></td><td>公开模型 ID，固定使用该模型；详情参考模型广场。</td></tr>
+        <tr><td><code class="f">prompt</code></td><td><code class="f">string</code></td><td>-</td><td>必填。非空的视频生成提示词；首尾空白会被移除。</td></tr>
+        <tr><td><code class="f">images</code></td><td><code class="f">array</code></td><td>-</td><td>必填。参考图片数组；兼容 <code class="f">image</code>、<code class="f">reference_images</code>、<code class="f">input_reference</code>、<code class="f">first_frame_image</code>。</td></tr>
+        <tr><td><code class="f">seconds</code></td><td><code class="f">enum</code></td><td><code class="f">4-15s</code></td><td>视频时长，接受 JSON 数字或数字字符串，并归一化为正整数；详情参考模型广场。</td></tr>
+        <tr><td><code class="f">duration</code></td><td><code class="f">enum</code></td><td><code class="f">4-15s</code></td><td><code class="f">seconds</code> 的兼容字段；两者同时提供时数值必须一致，否则返回 <code class="f">400</code>；详情参考模型广场。</td></tr>
+        <tr><td><code class="f">aspect_ratio</code></td><td><code class="f">string</code></td><td><code class="f">16:9</code> / <code class="f">9:16</code> / <code class="f">1:1</code></td><td>输出画幅；详情参考模型广场。</td></tr>
+        <tr><td><code class="f">resolution</code></td><td><code class="f">string</code></td><td><code class="f">480p</code> / <code class="f">720p</code></td><td>输出分辨率；详情参考模型广场。</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">图片素材支持公网 HTTPS 图片 URL 或合法 <code class="f">data:image</code> URI；拒绝本地路径、<code class="f">file://</code> 与无法识别的素材值。</div>
+
+    <div class="term">
+      <div class="term-bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="term-title">创建任务 cURL</span><button class="copy" onclick="cp(this)">复制</button></div>
+      <pre>curl -X POST "https://niuflu.com/v1/videos" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "lec-ac-seedance-900-720p",
+    "prompt": "雨夜城市街道，电影感镜头，画面稳定。",
+    "seconds": 10,
+    "aspect_ratio": "16:9",
+    "resolution": "720p",
+    "images": [
+      "https://cdn.example.com/reference.jpg"
+    ]
+  }'</pre>
+    </div>
+
+    <div class="term">
+      <div class="term-bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="term-title">创建响应示例</span><button class="copy" onclick="cp(this)">复制</button></div>
+      <pre>{
+  "id": "task_xxxxxxxxxxxxxx",
+  "task_id": "task_xxxxxxxxxxxxxx",
+  "object": "video",
+  "model": "lec-ac-seedance-900-720p",
+  "status": "queued",
+  "progress": 0
+}</pre>
+    </div>
+  </section>
+
+  <section class="card" id="status">
+    <div class="card-h"><span class="dotmark"></span>获取 Seedance 任务状态</div>
+    <table><tbody>
+      <tr><th>方法</th><td><code class="f">GET</code></td></tr>
+      <tr><th>完整地址</th><td><code class="f">https://niuflu.com/v1/videos/{task_id}</code></td></tr>
+      <tr><th>鉴权</th><td><code class="f">Authorization: Bearer YOUR_API_KEY</code></td></tr>
+      <tr><th>路径参数</th><td><code class="f">task_id</code>：视频创建接口返回的任务 ID。通常使用响应中的 <code class="f">id</code> 字段；如果响应同时包含 <code class="f">task_id</code>，也可以使用 <code class="f">task_id</code>。</td></tr>
+    </tbody></table>
+
+    <div class="term">
+      <div class="term-bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="term-title">查询状态 cURL</span><button class="copy" onclick="cp(this)">复制</button></div>
+      <pre>curl "https://niuflu.com/v1/videos/task_xxxxxxxxxxxxxx" \
+  -H "Authorization: Bearer YOUR_API_KEY"</pre>
+    </div>
+
+    <div class="term">
+      <div class="term-bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="term-title">查询响应示例</span><button class="copy" onclick="cp(this)">复制</button></div>
+      <pre>{
+  "id": "task_xxxxxxxxxxxxxx",
+  "task_id": "task_xxxxxxxxxxxxxx",
+  "object": "video",
+  "model": "lec-seedance-2-0",
+  "status": "completed",
+  "progress": 100,
+  "url": "https://niuflu.com/v1/videos/task_xxxxxxxxxxxxxx/content?expires=...&signature=...",
+  "result_url": "https://niuflu.com/v1/videos/task_xxxxxxxxxxxxxx/content?expires=...&signature=...",
+  "metadata": {
+    "url": "https://niuflu.com/v1/videos/task_xxxxxxxxxxxxxx/content?expires=...&signature=..."
+  }
+}</pre>
+    </div>
+
+    <h2>状态说明</h2>
+    <ul>
+      <li>常见进行中状态：<code class="f">submitted</code>、<code class="f">queued</code>、<code class="f">pending</code>、<code class="f">processing</code>、<code class="f">running</code>、<code class="f">in_progress</code>。</li>
+      <li>成功状态：<code class="f">completed</code>、<code class="f">succeeded</code> 或 <code class="f">success</code>。</li>
+      <li>失败状态：<code class="f">failed</code>、<code class="f">error</code>、<code class="f">cancelled</code> 或 <code class="f">canceled</code>，请查看响应中的 <code class="f">error</code> 或 <code class="f">message</code> 字段。</li>
+      <li><code class="f">url</code>、<code class="f">result_url</code> 与 <code class="f">metadata.url</code> 表示同一个公开结果地址。</li>
+    </ul>
+  </section>
+
+  <section class="card" id="content">
+    <div class="card-h"><span class="dotmark"></span>获取 Seedance 任务内容</div>
+    <p class="sub">下载或播放已完成任务的视频。优先直接使用任务查询响应中的完整签名 URL。</p>
+    <table>
+      <thead><tr><th>字段</th><th>位置</th><th>类型</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><code class="f">task_id</code></td><td><code class="f">path</code></td><td><code class="f">string</code></td><td>必填。视频创建接口返回的公开任务 ID。</td></tr>
+        <tr><td><code class="f">expires</code></td><td><code class="f">query</code></td><td><code class="f">int64</code></td><td>签名过期时间。由任务查询返回；使用 Bearer Token 调用固定路径时可不传。</td></tr>
+        <tr><td><code class="f">signature</code></td><td><code class="f">query</code></td><td><code class="f">string</code></td><td>绑定任务 ID 与过期时间的本站签名。由任务查询返回；请勿自行生成或修改。</td></tr>
+        <tr><td><code class="f">Range</code></td><td><code class="f">header</code></td><td><code class="f">string</code></td><td>可选。字节范围，例如 <code class="f">bytes=0-1048575</code>。</td></tr>
+      </tbody>
+    </table>
+
+    <div class="term">
+      <div class="term-bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="term-title">下载内容 cURL</span><button class="copy" onclick="cp(this)">复制</button></div>
+      <pre>curl -L "https://niuflu.com/v1/videos/task_xxxxxxxxxxxxxx/content" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -o seedance-output.mp4</pre>
+    </div>
+
+    <div class="term">
+      <div class="term-bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="term-title">Range 分段下载</span><button class="copy" onclick="cp(this)">复制</button></div>
+      <pre>curl -L "https://niuflu.com/v1/videos/task_xxxxxxxxxxxxxx/content" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Range: bytes=0-1048575" \
+  -o seedance-output.part</pre>
+    </div>
+
+    <div class="term">
+      <div class="term-bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="term-title">206 Partial Content 响应示例</span><button class="copy" onclick="cp(this)">复制</button></div>
+      <pre>HTTP/1.1 206 Partial Content
+Content-Type: video/mp4
+Content-Length: 1048576
+Content-Range: bytes 0-1048575/8295800
+Accept-Ranges: bytes
+
+[binary video data]</pre>
+    </div>
+  </section>
+
+  <section class="card" id="workflow">
+    <div class="card-h"><span class="dotmark"></span>推荐调用流程</div>
+    <ol>
+      <li>调用 <code class="f">POST /v1/videos</code> 创建任务，保存返回的公开任务 ID。</li>
+      <li>调用 <code class="f">GET /v1/videos/{task_id}</code> 轮询任务状态，直到成功或失败。</li>
+      <li>任务成功后，优先使用查询响应里的完整 <code class="f">url</code> 下载或预览。</li>
+      <li>如果返回本站 <code class="f">/content?expires=...&signature=...</code> URL，请完整使用，不要删除或修改签名参数。</li>
+      <li>签名 URL 默认短时间有效，直接打开时不需要 API Key；过期后重新查询同一任务即可获得新 URL。</li>
+      <li>内容接口支持 <code class="f">Range</code> 请求，分段下载通常返回 <code class="f">206 Partial Content</code>。</li>
+      <li>请求和响应只使用公开模型 ID 与公开任务 ID；不要在客户端保存或暴露任何私有接入信息。</li>
+    </ol>
+    <div class="note">创建任务的 <code class="f">POST</code> 请求不会自动重试。遇到网络中断、超时或结果不确定时，请勿自动补发第二次创建请求。</div>
+  </section>
+</div>
+<script>
+function cp(btn){
+  var pre=btn.closest('.term').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(function(){
+    btn.textContent='已复制';
+    setTimeout(function(){btn.textContent='复制'},1500);
+  });
+}
+</script>
+</body>
+</html>
